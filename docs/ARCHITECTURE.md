@@ -12,8 +12,12 @@ Service delivers USDC to the supplied Arc Testnet recipient.
 - `src/app/page.tsx` renders the checkout client component.
 - `src/components/checkout.tsx` owns wallet discovery, balances, estimates,
   bridge progress, retry state, and the custom network selector.
+- `src/components/how-it-works.tsx` renders the source-aware protocol and
+  contract registry shown on the application page.
 - `src/lib/arc-networks.ts` defines the documentation-backed product allowlist.
 - `src/lib/bridge-recovery.ts` makes pure, step-aware recovery decisions.
+- `src/lib/protocol-contracts.ts` maps App Kit runtime definitions and the
+  official Arc Testnet registry into user-facing contract roles.
 - `src/lib/transfer-history.ts` validates, caps, and persists versioned local
   transfer records and full retry payloads.
 - `src/lib/rpc-config.ts` validates optional public RPC overrides and preserves
@@ -40,6 +44,26 @@ runtime contracts, RPC endpoints, or token address.
 
 Arc Testnet must advertise Forwarding Service destination support before the
 checkout becomes usable.
+
+## Contract resolution
+
+The project deploys no custom contract. Source USDC, the preferred App Kit
+Bridge target, CCTP domain, and split or merged CCTP v2 contracts are read from
+the selected runtime `ChainDefinition`. The contract panel therefore changes
+with the source selector and remains compatible with Solana program IDs.
+
+For current EVM definitions, `kitContracts.bridge` is both the direct bridge
+call target and exact USDC allowance spender. The underlying TokenMessengerV2
+and MessageTransmitterV2 entries are protocol infrastructure rather than
+additional direct wallet calls. The Forwarding Service is a managed off-chain
+relayer and has no project-configured contract address.
+
+Arc Testnet's destination registry is explicit and documentation-backed:
+USDC `0x3600000000000000000000000000000000000000`, CCTP domain `26`,
+TokenMessengerV2 `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA`, and
+MessageTransmitterV2 `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275`.
+The current addresses and runtime package version are recorded in
+`docs/HOW_IT_WORKS.md`.
 
 ## RPC resolution
 
@@ -228,3 +252,5 @@ The network selector follows the select-only combobox pattern:
 - [App Kit SDK reference](https://docs.arc.io/app-kit/references/sdk-reference)
 - [Bridge error recovery](https://docs.arc.io/app-kit/references/bridge-error-recovery)
 - [Bridge fee behavior](https://docs.arc.io/app-kit/concepts/bridge-fees)
+- [Arc Testnet contract addresses](https://docs.arc.io/arc/references/contract-addresses)
+- [Circle CCTP contract addresses](https://developers.circle.com/cctp/references/contract-addresses)

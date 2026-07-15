@@ -19,7 +19,7 @@ Testnet destination.
 - Arc EVM recipient validation, including zero-address rejection
 - The connected EVM account as the default Arc recipient, without locking the field
 - CCTP, Forwarding Service, and source gas estimates before transfer
-- Live `approve → burn → fetchAttestation → mint` progress
+- Live `approve → App Kit Bridge burn → Circle attestation → Arc delivery` progress
 - Forwarder delivery without connecting a destination wallet
 - A mandatory versioned browser-local checkpoint before wallet execution
 - Cross-session recovery for eligible stored App Kit failures with `retryBridge`
@@ -99,7 +99,63 @@ Arc Testnet is excluded from the source list because it is the fixed destination
 See [Supported networks](docs/SUPPORTED_NETWORKS.md) for the complete list and
 maintenance procedure.
 
-## Transfer flow
+## Contracts and programs used
+
+ARC AnyChain deploys **no custom smart contract**. It reads the selected source
+network's addresses and program IDs from the installed Arc App Kit runtime. The
+site displays that source-aware runtime metadata under **How it works &
+contracts**.
+
+For an EVM source, the wallet increases USDC allowance by the required source
+debit for `chain.kitContracts.bridge`, then submits the source-chain bridge call
+orchestrated by App Kit. The bridge reaches the CCTP v2 contracts. If a future
+chain definition has no App Kit Bridge, the checkout falls back to that chain's
+CCTP v2 TokenMessenger or merged CCTP contract as the allowance target. Solana
+uses program IDs rather than EVM contract addresses.
+
+### Arc Testnet destination
+
+| Component | Address or value | How this route uses it |
+| --- | --- | --- |
+| Chain ID | `5042002` | Fixed destination network |
+| CCTP domain | `26` | Arc identifier inside the CCTP message |
+| USDC ERC-20 | `0x3600000000000000000000000000000000000000` | Six-decimal asset delivered to the recipient |
+| TokenMessengerV2 | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | Destination CCTP mint route |
+| MessageTransmitterV2 | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | Receives the attested message submitted by the forwarder |
+| TokenMinterV2 | `0xb43db544E2c27092c107639Ad201b3dEfAbcF192` | Internal CCTP mint dependency; not a browser call |
+
+Arc uses USDC as its native gas asset with 18-decimal native precision. The
+USDC ERC-20 interface used by CCTP and shown above uses 6 decimals; the app
+keeps the gas balance and bridge amount separate.
+
+### Current source deployment pattern
+
+The lockfile currently resolves `@circle-fin/app-kit@1.9.0`. These are examples
+from its runtime definitions, not project-owned deployments:
+
+| Source component | Current address or program |
+| --- | --- |
+| EVM App Kit Bridge / exact allowance spender | `0xC5567a5E3370d4DBfB0540025078e283e36A363d` |
+| EVM CCTP v2 TokenMessenger | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` |
+| EVM CCTP v2 MessageTransmitter | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` |
+| Base Sepolia USDC example | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
+| Solana Devnet USDC mint | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` |
+| Solana App Kit Bridge program | `DFaauJEjmiHkPs1JG89A4p95hDWi9m9SAEERY1LQJiC3` |
+| Solana TokenMessengerMinterV2 program | `CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe` |
+| Solana MessageTransmitterV2 program | `CCTPV2Sm4AdWt5296sk4P66VBZ7bEhcARwFaaS9YPbeC` |
+
+The same EVM address can represent separate deployments on separate networks.
+Source USDC addresses also vary by network, so `ChainDefinition` remains the
+source of truth after an SDK upgrade. Circle's Forwarding Service is a managed
+off-chain relayer; this project does not configure or claim a forwarder
+contract address. App Kit adapter, Gateway, Permit2, Multicall, and StableFX
+metadata are not used by this bridge route.
+
+Verify the destination against the [official Arc contract registry](https://docs.arc.io/arc/references/contract-addresses)
+and source deployments against the [Circle CCTP registry](https://developers.circle.com/cctp/references/contract-addresses)
+or [Circle's Solana program registry](https://developers.circle.com/cctp/references/solana-programs).
+
+## How it works
 
 1. Select a documented source testnet.
 2. Connect the matching EVM or Solana browser wallet.
@@ -107,7 +163,8 @@ maintenance procedure.
 4. Enter a USDC amount and Arc recipient address.
 5. Request an App Kit fee estimate.
 6. Start the bridge after every fee row and balance check succeeds.
-7. Follow approval, burn, attestation, and Arc mint progress in place.
+7. Follow approval, App Kit Bridge burn, Circle attestation, and
+   forwarder-confirmed Arc delivery in place.
 8. Save every returned result and public transaction checkpoint in local history.
 9. Resume a recoverable failed transfer from its saved `BridgeResult` with the
    same source wallet.
@@ -164,8 +221,10 @@ src/app/layout.tsx             Metadata, fonts, and root language
 src/app/page.tsx               App Router page
 src/app/globals.css            Visual system and responsive layout
 src/components/checkout.tsx    Wallet, estimate, bridge, recovery, and UI state
+src/components/how-it-works.tsx Protocol flow and live contract registry
 src/lib/arc-networks.ts        Documented source-network allowlist
 src/lib/bridge-recovery.ts     Pure recovery-safety classifier
+src/lib/protocol-contracts.ts  Source runtime and Arc contract presentation
 src/lib/transfer-history.ts    Versioned local history and validation
 src/lib/rpc-config.ts          Optional public RPC override parsing
 src/lib/validation.ts          Pure amount and recipient validation
@@ -189,6 +248,9 @@ docs/TESTING.md                Automated and wallet-based test procedures
 - [App Kit SDK reference](https://docs.arc.io/app-kit/references/sdk-reference)
 - [Bridge error recovery](https://docs.arc.io/app-kit/references/bridge-error-recovery)
 - [Connect to Arc Testnet](https://docs.arc.io/arc/references/connect-to-arc)
+- [Arc Testnet contract addresses](https://docs.arc.io/arc/references/contract-addresses)
+- [Circle CCTP contract addresses](https://developers.circle.com/cctp/references/contract-addresses)
+- [Circle CCTP Solana programs](https://developers.circle.com/cctp/references/solana-programs)
 
 ## Deployment
 

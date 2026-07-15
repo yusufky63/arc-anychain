@@ -70,6 +70,7 @@ import {
   type TransferHistoryRecord,
 } from "@/lib/transfer-history";
 import { getAmountError, getRecipientError } from "@/lib/validation";
+import { HowItWorks } from "@/components/how-it-works";
 
 type EvmProvider = Parameters<typeof createViemAdapterFromProvider>[0]["provider"];
 type SolanaProvider = Parameters<
@@ -1736,6 +1737,9 @@ export function Checkout() {
             <Zap size={15} /> Fast CCTP
           </li>
         </ul>
+        <a className="hero-doc-link" href="#how-it-works">
+          How it works & contracts <ArrowRight size={15} />
+        </a>
       </section>
 
       <section
@@ -2371,6 +2375,8 @@ export function Checkout() {
           </span>
         </div>
       </section>
+
+      <HowItWorks sourceChain={selectedChain} />
 
       <footer className="page-footer">
         <span>ARC ANYCHAIN / 2026</span>
