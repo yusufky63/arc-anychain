@@ -22,6 +22,71 @@ destination-wallet connection.
 The application has no database, custody service, private-key endpoint, or user
 account system. Transaction history is local to the current browser profile.
 
+## Contracts and programs used
+
+ARC AnyChain does not deploy or own a smart contract. The selected source
+network's contract addresses and program IDs come from its installed Arc App
+Kit `ChainDefinition`. The fixed Arc destination values are sourced from and
+currently match Arc's official contract registry.
+
+The contract panel in the application updates when the source network changes.
+It reads these runtime fields:
+
+| Runtime field | Purpose in this route |
+| --- | --- |
+| `chain.usdcAddress` | Source USDC ERC-20 address or Solana mint |
+| `chain.kitContracts.bridge` | Preferred App Kit Bridge call target and EVM allowance spender |
+| `chain.cctp.domain` | Source CCTP domain encoded in the cross-chain message |
+| `chain.cctp.contracts.v2.tokenMessenger` | Split CCTP v2 burn/mint contract or program |
+| `chain.cctp.contracts.v2.messageTransmitter` | Split CCTP v2 message contract or program |
+| `chain.cctp.contracts.v2.contract` | Single address used by chains with a merged CCTP v2 deployment |
+
+For a current EVM route, the wallet first calls the source USDC contract to
+increase allowance by the required bridge debit for the App Kit Bridge at
+`0xC5567a5E3370d4DBfB0540025078e283e36A363d`. The connected wallet then submits
+the bridge call orchestrated by App Kit. That bridge reaches the source chain's
+CCTP v2 infrastructure with Forwarding Service hook data. The identical address
+currently appears in each supported EVM testnet definition, but those are
+separate deployments on separate networks. They must still be resolved from
+the selected chain.
+
+If a future runtime definition does not provide `kitContracts.bridge`, the
+checkout uses the chain's CCTP v2 TokenMessenger or merged contract as the
+allowance target. Solana uses program IDs rather than EVM addresses; its current
+App Kit Bridge program is
+`DFaauJEjmiHkPs1JG89A4p95hDWi9m9SAEERY1LQJiC3`.
+
+### Arc Testnet destination registry
+
+| Component | Address or value | Role |
+| --- | --- | --- |
+| Chain ID | `5042002` | Fixed Arc Testnet destination |
+| CCTP domain | `26` | Arc's destination domain in the CCTP message |
+| USDC ERC-20 | `0x3600000000000000000000000000000000000000` | Six-decimal token delivered to the recipient |
+| TokenMessengerV2 | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | Routes the verified CCTP message into the Arc mint path |
+| MessageTransmitterV2 | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | Receives the attested message submitted by the forwarder |
+| TokenMinterV2 | `0xb43db544E2c27092c107639Ad201b3dEfAbcF192` | Internal CCTP mint dependency; the browser does not call it |
+
+Arc's native gas balance uses 18-decimal native precision. The USDC ERC-20
+interface used for CCTP amounts uses 6 decimals. The checkout reads and displays
+those values separately.
+
+### No app-configured Forwarding Service address
+
+`useForwarder: true` adds Forwarding Service hook data to the bridge request.
+After Circle attests the CCTP message, its managed off-chain relayer submits the
+destination message and completes delivery on Arc. There is no single
+project-configured forwarder contract address and no destination wallet signs
+this route.
+
+The application does not use App Kit adapter, Gateway Wallet/Minter, Permit2,
+Multicall, StableFX, or Paymaster contracts. EIP-5792 wallet batching also does
+not imply an on-chain Multicall contract.
+
+Addresses in this document match the current lockfile
+(`@circle-fin/app-kit@1.9.0`) and may change after a package upgrade or testnet
+redeployment. Runtime chain definitions remain authoritative.
+
 ## End-to-end flow
 
 ```text
@@ -37,7 +102,7 @@ Estimate CCTP, forwarding, and network fees
         |
 Create a local history record and App Kit trace ID
         |
-approve -> burn -> fetchAttestation -> mint/forward
+approve -> App Kit Bridge burn -> Circle attestation -> forwarder-confirmed Arc mint
         |
 Persist the returned BridgeResult and explorer evidence
 ```
@@ -93,10 +158,10 @@ unavailable, denied, or full, the app does not call `bridge()` or `retryBridge`.
 If a later checkpoint cannot be written, the initial pending record remains the
 fail-closed reload boundary and the UI tells the user to keep the tab open.
 
-App Kit step events update that record as approve, burn, attestation, and mint
-checkpoints become available. Transaction hashes, explorer URLs, and EIP-5792
-batch identifiers are retained when the SDK supplies them. The final returned
-`BridgeResult` replaces the pending snapshot.
+App Kit step events update that record as approve, burn, attestation/reattest,
+and mint checkpoints become available. Transaction hashes, explorer URLs, and
+EIP-5792 batch identifiers are retained when the SDK supplies them. The final
+returned `BridgeResult` replaces the pending snapshot.
 
 History is capped at 25 records. Unfinished records are retained ahead of older
 completed records. Completed entries can be cleared without deleting pending or
@@ -228,3 +293,6 @@ docs/TESTING.md                   Automated and wallet-based verification
 - [Supported blockchains and tokens](https://docs.arc.io/app-kit/references/supported-blockchains)
 - [Forwarding Service](https://docs.arc.io/app-kit/tutorials/bridge/use-forwarding-service)
 - [Bridge fees](https://docs.arc.io/app-kit/concepts/bridge-fees)
+- [Arc Testnet contract addresses](https://docs.arc.io/arc/references/contract-addresses)
+- [Circle CCTP contract addresses](https://developers.circle.com/cctp/references/contract-addresses)
+- [Circle CCTP Solana programs](https://developers.circle.com/cctp/references/solana-programs)
