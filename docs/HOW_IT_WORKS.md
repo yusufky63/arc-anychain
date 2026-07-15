@@ -1,0 +1,230 @@
+# How ARC AnyChain works
+
+ARC AnyChain is a browser-only testnet checkout that moves USDC from an Arc App
+Kit-supported source testnet to an explicit recipient on the fixed Arc Testnet
+destination. The source wallet signs on the source chain. Circle's CCTP and
+Forwarding Service complete the cross-chain delivery without requiring a
+destination-wallet connection.
+
+> This project is testnet software. It does not move mainnet assets or real
+> money.
+
+## Participants
+
+| Participant | Responsibility |
+| --- | --- |
+| User wallet | Holds source USDC and gas, approves every source signature |
+| ARC AnyChain | Validates input, creates adapters, estimates fees, persists local history, and displays progress |
+| Arc App Kit | Executes and resumes the CCTP bridge operation |
+| Circle CCTP | Burns source USDC, produces an attestation, and mints destination USDC |
+| Forwarding Service | Completes delivery to the explicit Arc recipient without a destination signer |
+
+The application has no database, custody service, private-key endpoint, or user
+account system. Transaction history is local to the current browser profile.
+
+## End-to-end flow
+
+```text
+Choose source testnet
+        |
+Connect the matching EVM or Solana wallet
+        |
+Read source USDC and native gas balances
+        |
+Enter amount and Arc EVM recipient
+        |
+Estimate CCTP, forwarding, and network fees
+        |
+Create a local history record and App Kit trace ID
+        |
+approve -> burn -> fetchAttestation -> mint/forward
+        |
+Persist the returned BridgeResult and explorer evidence
+```
+
+### 1. Resolve supported networks
+
+The selector is a fail-closed intersection of:
+
+1. the 23 source testnets explicitly copied from Arc's supported-blockchains
+   documentation;
+2. definitions returned by `getSupportedChains("bridge")` in the installed App
+   Kit version; and
+3. testnet EVM or Solana definitions that contain a USDC address and can be
+   adapted to a browser wallet.
+
+Arc Testnet is never presented as a source because it is the fixed destination.
+The checkout also verifies that Arc Testnet advertises Forwarding Service
+destination support before enabling the route.
+
+### 2. Connect the source wallet
+
+EVM wallets are discovered through EIP-6963, with the injected provider used as
+a fallback. The app requests the selected chain and adds it to the wallet when
+necessary. Solana sources use the injected Solana provider.
+
+When an EVM account connects and the recipient field is empty, that account is
+used as the default Arc recipient. The user can replace it with another Arc EVM
+address. A Solana address is never copied into the Arc recipient field.
+
+### 3. Validate funds and quote the transfer
+
+Before estimation, the checkout requires:
+
+- a positive USDC amount with no more than six decimal places;
+- a non-zero Arc EVM recipient;
+- enough source USDC;
+- a positive native gas balance; and
+- a compatible connected adapter.
+
+`estimateBridge` must return complete fee and gas rows. An incomplete estimate
+does not enable the transfer button.
+
+### 4. Create recovery history before signing
+
+Immediately before `bridge()` is called, the app creates a versioned local
+history record. The record contains route details, amount, wallet address,
+recipient, chain definitions, timestamps, and a pending result snapshot. The
+same 32-character trace ID is passed through `BridgeParams.invocationMeta` so
+the App Kit operation and local record can be correlated.
+
+The initial storage write is an execution prerequisite. If local storage is
+unavailable, denied, or full, the app does not call `bridge()` or `retryBridge`.
+If a later checkpoint cannot be written, the initial pending record remains the
+fail-closed reload boundary and the UI tells the user to keep the tab open.
+
+App Kit step events update that record as approve, burn, attestation, and mint
+checkpoints become available. Transaction hashes, explorer URLs, and EIP-5792
+batch identifiers are retained when the SDK supplies them. The final returned
+`BridgeResult` replaces the pending snapshot.
+
+History is capped at 25 records. Unfinished records are retained ahead of older
+completed records. Completed entries can be cleared without deleting pending or
+recoverable state.
+
+## Resume and recovery rules
+
+Arc recommends persisting bridge state, inspecting completed steps, and using
+`retryBridge` for retryable failures. ARC AnyChain applies a stricter rule:
+recovery must never create a duplicate source burn.
+
+| Saved state | Application behavior |
+| --- | --- |
+| Full failed `BridgeResult`, classified safe to retry | Reconnect the same source wallet and resume the preserved result |
+| Allowance failure before burn evidence | Read live allowance, increase only the exact deficit, then call `retryBridge` |
+| Successful burn followed by attestation or mint failure | Call `retryBridge`; never call a new `bridge()` |
+| Pending burn, burn transaction hash, batch ID, timeout, or unknown burn error | Block automatic source resubmission and require explorer/status review |
+| Unknown or incompatible stored payload | Fail closed and do not pass it to the SDK |
+| Browser closed before App Kit returned a full result | Keep available checkpoints for review; do not claim guaranteed automatic resume |
+
+The Resume action is enabled only when all of the following are true:
+
+1. a structurally validated failed `BridgeResult` is stored and the recovery
+   classifier marks it resumable;
+2. the stored route is still a documented USDC-to-Arc route;
+3. the original source chain is still available;
+4. the connected wallet matches the stored source account; and
+5. the recovery classifier can continue without an unresolved burn.
+
+The app then calls:
+
+```ts
+await kit.retryBridge(savedResult, {
+  from: sourceAdapter,
+});
+```
+
+The destination adapter is intentionally omitted because this checkout uses a
+forwarder-only Arc destination. App Kit relies on the forwarding/IRIS status for
+destination confirmation.
+
+### Allowance repair
+
+An `ERC20: transfer amount exceeds allowance` error does not cause the app to
+discard the saved bridge. If the failed burn has no transaction hash, no batch
+identifier, and there is no earlier burn evidence, the app:
+
+1. resolves the exact App Kit/CCTP bridge spender;
+2. reads `usdc.allowance` from the source chain;
+3. calculates `bridge amount + optional custom fee` in six-decimal USDC units;
+4. submits `usdc.increaseAllowance` only for the missing amount;
+5. waits for one confirmation and then polls until the new allowance is visible;
+6. resumes the same `BridgeResult` with `retryBridge`.
+
+It never requests unlimited approval.
+
+### Arbitrary tab termination
+
+App Kit documents recovery from a returned `BridgeResult`; it does not document
+a built-in history database or guarantee that event payloads alone can recreate
+every result accepted by `retryBridge`. Therefore ARC AnyChain distinguishes:
+
+- **resumable**: a full failed result was saved; and
+- **check status**: only a pending snapshot or transaction checkpoint was saved
+  before the page stopped.
+
+The second case is restored into the checkout and keeps fresh execution locked
+for the route. The app does not manufacture a retry payload, start a fresh
+bridge, or promise automatic continuation. This prevents a duplicate burn when
+a wallet request was submitted but the browser closed before the SDK could
+return its final step.
+
+## EIP-5792 batching
+
+`batchTransactions` is intentionally omitted. According to the App Kit SDK
+reference, the default behavior attempts an EIP-5792 `wallet_sendCalls` bundle
+for approve and burn when the EVM wallet supports it. Other wallets use the
+sequential approve-then-burn path.
+
+A returned `batchId` is evidence of a possibly submitted source operation. It is
+stored in history and treated as unresolved until its wallet status is known.
+
+## RPC behavior
+
+`NEXT_PUBLIC_ARC_RPC_URLS` optionally supplies per-chain public RPC overrides.
+The configured endpoint is tried first and the installed App Kit endpoints stay
+as ordered fallbacks. The full overridden chain definitions are used for wallet
+setup, balance reads, estimates, execution, and restored history.
+
+The variable is exposed in the browser bundle and must never contain private
+credentials.
+
+## Local storage and privacy
+
+The versioned history document is stored under:
+
+```text
+arc-anychain.transfer-history.v1
+```
+
+Stored data includes public wallet addresses, amounts, route metadata, step
+states, transaction hashes, batch IDs, explorer URLs, and recovery results. It
+does not include private keys, seed phrases, wallet signatures, or cookies.
+
+Local storage is origin-, device-, and browser-profile-specific. Localhost,
+preview deployments, and the production domain do not share history. Clearing
+site data, using another device, or using private browsing can remove or isolate
+the history. Production merchant reconciliation would require a separate
+backend payment-intent and monitoring service.
+
+## Source map
+
+```text
+src/components/checkout.tsx       Checkout UI, adapters, progress, history, resume
+src/lib/arc-networks.ts           Documentation-backed source allowlist
+src/lib/bridge-recovery.ts        Duplicate-burn-safe recovery classifier
+src/lib/transfer-history.ts       Versioned local history validation and persistence
+src/lib/rpc-config.ts             Public RPC override resolution
+src/lib/validation.ts             Amount and recipient validation
+docs/ARCHITECTURE.md              Runtime and security architecture
+docs/SUPPORTED_NETWORKS.md        Supported source matrix
+docs/TESTING.md                   Automated and wallet-based verification
+```
+
+## Official references
+
+- [App Kit SDK reference](https://docs.arc.io/app-kit/references/sdk-reference)
+- [Bridge error recovery](https://docs.arc.io/app-kit/references/bridge-error-recovery)
+- [Supported blockchains and tokens](https://docs.arc.io/app-kit/references/supported-blockchains)
+- [Forwarding Service](https://docs.arc.io/app-kit/tutorials/bridge/use-forwarding-service)
+- [Bridge fees](https://docs.arc.io/app-kit/concepts/bridge-fees)
