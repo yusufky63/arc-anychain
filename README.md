@@ -8,6 +8,8 @@ Testnet destination.
 
 **Live application:** [arc-anychain.vercel.app](https://arc-anychain.vercel.app/)
 
+**Protocol guide:** [How it works & contracts](https://arc-anychain.vercel.app/how-it-works)
+
 ## What it includes
 
 - A fail-closed allowlist of the 23 source testnets documented by Arc App Kit
@@ -103,8 +105,8 @@ maintenance procedure.
 
 ARC AnyChain deploys **no custom smart contract**. It reads the selected source
 network's addresses and program IDs from the installed Arc App Kit runtime. The
-site displays that source-aware runtime metadata under **How it works &
-contracts**.
+site displays that source-aware runtime metadata on the dedicated
+[How it works & contracts](https://arc-anychain.vercel.app/how-it-works) page.
 
 For an EVM source, the wallet increases USDC allowance by the required source
 debit for `chain.kitContracts.bridge`, then submits the source-chain bridge call
@@ -219,9 +221,13 @@ not configure a custom fee and does not request unlimited token approval.
 ```text
 src/app/layout.tsx             Metadata, fonts, and root language
 src/app/page.tsx               App Router page
+src/app/how-it-works/page.tsx  Dedicated protocol and contract guide
 src/app/globals.css            Visual system and responsive layout
 src/components/checkout.tsx    Wallet, estimate, bridge, recovery, and UI state
 src/components/how-it-works.tsx Protocol flow and live contract registry
+src/components/protocol-guide.tsx App Kit source metadata for the guide route
+src/components/site-footer.tsx Shared navigation, docs, and GitHub links
+src/components/site-header.tsx Shared ARC AnyChain header
 src/lib/arc-networks.ts        Documented source-network allowlist
 src/lib/bridge-recovery.ts     Pure recovery-safety classifier
 src/lib/protocol-contracts.ts  Source runtime and Arc contract presentation
@@ -237,6 +243,7 @@ docs/TESTING.md                Automated and wallet-based test procedures
 
 ## Documentation
 
+- [Live protocol guide](https://arc-anychain.vercel.app/how-it-works)
 - [How it works](docs/HOW_IT_WORKS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Supported networks](docs/SUPPORTED_NETWORKS.md)
