@@ -52,8 +52,8 @@ import {
 import {
   ARC_SUPPORTED_NETWORKS_URL,
   ARC_SUPPORTED_SOURCE_NETWORKS,
+  getArcSupportedSourceChains,
   getArcSupportedNetworkLabel,
-  isArcSupportedSourceNetwork,
 } from "@/lib/arc-networks";
 import {
   classifyBridgeRecovery,
@@ -70,7 +70,9 @@ import {
   type TransferHistoryRecord,
 } from "@/lib/transfer-history";
 import { getAmountError, getRecipientError } from "@/lib/validation";
-import { HowItWorks } from "@/components/how-it-works";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import Link from "next/link";
 
 type EvmProvider = Parameters<typeof createViemAdapterFromProvider>[0]["provider"];
 type SolanaProvider = Parameters<
@@ -221,10 +223,6 @@ function chainGlyph(chain: ChainDefinition | null) {
     .map((word) => word[0])
     .join("")
     .toUpperCase();
-}
-
-function isSupportedBrowserChain(chain: ChainDefinition) {
-  return chain.type === "evm" || chain.type === "solana";
 }
 
 function getExplorerRoot(template: string) {
@@ -755,6 +753,9 @@ export function Checkout() {
       chains.find((chain) => String(chain.chain) === selectedChainId) ?? null,
     [chains, selectedChainId],
   );
+  const guideHref = selectedChain
+    ? `/how-it-works?source=${encodeURIComponent(String(selectedChain.chain))}`
+    : "/how-it-works";
   const recovery = useMemo(
     () => classifyBridgeRecovery(lastResult),
     [lastResult],
@@ -915,23 +916,7 @@ export function Checkout() {
       }
       arcDestinationRef.current = arcDestination;
 
-      const sourceChains = bridgeChains
-        .filter(
-          (chain) =>
-            chain.isTestnet &&
-            chain.chain !== "Arc_Testnet" &&
-            chain.usdcAddress &&
-            isSupportedBrowserChain(chain) &&
-            isArcSupportedSourceNetwork(String(chain.chain)),
-        )
-        .sort((a, b) => {
-          const priority = (chain: ChainDefinition) => {
-            if (chain.chain === "Base_Sepolia") return 0;
-            if (chain.chain === "Solana_Devnet") return 1;
-            return 2;
-          };
-          return priority(a) - priority(b) || chainLabel(a).localeCompare(chainLabel(b));
-        });
+      const sourceChains = getArcSupportedSourceChains(bridgeChains);
 
       if (sourceChains.length === 0) {
         throw new Error("No Arc-supported source testnet is available.");
@@ -1700,19 +1685,7 @@ export function Checkout() {
       <div className="orbit orbit-one" aria-hidden="true" />
       <div className="orbit orbit-two" aria-hidden="true" />
 
-      <header className="topbar">
-        <a className="brand" href="#top" aria-label="ARC AnyChain home">
-          <span className="brand-word">ARC</span>
-          <span className="brand-divider" />
-          <span className="brand-product">ANYCHAIN</span>
-        </a>
-        <div className="topbar-meta">
-          <span className="live-dot" aria-hidden="true" />
-          <span>ARC TESTNET</span>
-          <span className="topbar-separator">/</span>
-          <span>USDC ONLY</span>
-        </div>
-      </header>
+      <SiteHeader homeHref="#top" />
 
       <section className="hero" id="top">
         <div className="eyebrow">
@@ -1737,9 +1710,9 @@ export function Checkout() {
             <Zap size={15} /> Fast CCTP
           </li>
         </ul>
-        <a className="hero-doc-link" href="#how-it-works">
+        <Link className="hero-doc-link" href={guideHref}>
           How it works & contracts <ArrowRight size={15} />
-        </a>
+        </Link>
       </section>
 
       <section
@@ -2376,27 +2349,7 @@ export function Checkout() {
         </div>
       </section>
 
-      <HowItWorks sourceChain={selectedChain} />
-
-      <footer className="page-footer">
-        <span>ARC ANYCHAIN / 2026</span>
-        <div>
-          <a
-            href="https://docs.arc.io/app-kit/bridge"
-            rel="noreferrer"
-            target="_blank"
-          >
-            BRIDGE DOCS <ExternalLink size={11} />
-          </a>
-          <a
-            href="https://docs.arc.io/app-kit/references/supported-blockchains"
-            rel="noreferrer"
-            target="_blank"
-          >
-            SUPPORTED CHAINS <ExternalLink size={11} />
-          </a>
-        </div>
-      </footer>
+      <SiteFooter currentPage="checkout" />
     </main>
   );
 }

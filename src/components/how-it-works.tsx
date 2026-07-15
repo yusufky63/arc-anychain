@@ -26,6 +26,7 @@ import {
 } from "@/lib/protocol-contracts";
 
 type HowItWorksProps = {
+  emptySourceMessage?: string;
   sourceChain: ChainDefinition | null;
 };
 
@@ -59,6 +60,7 @@ const FLOW_STEPS = [
 function ContractGroup({
   copiedId,
   domain,
+  emptyMessage,
   entries,
   label,
   onCopy,
@@ -66,6 +68,7 @@ function ContractGroup({
 }: {
   copiedId: string | null;
   domain: number | null;
+  emptyMessage: string;
   entries: readonly ProtocolAddressEntry[];
   label: string;
   onCopy: (entry: ProtocolAddressEntry, scope: string) => void;
@@ -84,7 +87,7 @@ function ContractGroup({
       </div>
 
       {entries.length === 0 ? (
-        <div className="contract-loading">Resolving App Kit route metadata…</div>
+        <div className="contract-loading">{emptyMessage}</div>
       ) : (
         <dl className="contract-list">
           {entries.map((entry) => (
@@ -117,7 +120,10 @@ function ContractGroup({
   );
 }
 
-export function HowItWorks({ sourceChain }: HowItWorksProps) {
+export function HowItWorks({
+  emptySourceMessage = "Resolving App Kit source contract metadata…",
+  sourceChain,
+}: HowItWorksProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState("");
   const [routeStatus, setRouteStatus] = useState("");
@@ -129,7 +135,7 @@ export function HowItWorks({ sourceChain }: HowItWorksProps) {
         String(sourceChain.chain),
         sourceChain.title ?? sourceChain.name,
       )
-    : "Selected source";
+    : "Source network";
 
   useEffect(
     () => () => {
@@ -231,6 +237,7 @@ export function HowItWorks({ sourceChain }: HowItWorksProps) {
           <ContractGroup
             copiedId={copiedId}
             domain={getCctpDomain(sourceChain)}
+            emptyMessage={emptySourceMessage}
             entries={sourceContracts}
             label={sourceName}
             onCopy={(entry, scope) => void copyAddress(entry, scope)}
@@ -239,6 +246,7 @@ export function HowItWorks({ sourceChain }: HowItWorksProps) {
           <ContractGroup
             copiedId={copiedId}
             domain={ARC_TESTNET_CCTP_DOMAIN}
+            emptyMessage="The Arc destination registry is unavailable."
             entries={ARC_TESTNET_CONTRACTS}
             label="Arc Testnet"
             onCopy={(entry, scope) => void copyAddress(entry, scope)}

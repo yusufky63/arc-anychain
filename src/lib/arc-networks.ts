@@ -1,3 +1,5 @@
+import type { ChainDefinition } from "@circle-fin/app-kit";
+
 export const ARC_SUPPORTED_NETWORKS_URL =
   "https://docs.arc.io/app-kit/references/supported-blockchains";
 
@@ -54,4 +56,47 @@ export function getArcSupportedNetworkLabel(
   fallback = "Unknown network",
 ) {
   return supportedLabels.get(id) ?? fallback;
+}
+
+export function getArcSupportedSourceChains(
+  chains: readonly ChainDefinition[],
+) {
+  return chains
+    .filter(
+      (chain) =>
+        chain.isTestnet &&
+        chain.chain !== "Arc_Testnet" &&
+        Boolean(chain.usdcAddress) &&
+        (chain.type === "evm" || chain.type === "solana") &&
+        isArcSupportedSourceNetwork(String(chain.chain)),
+    )
+    .sort((a, b) => {
+      const priority = (chain: ChainDefinition) => {
+        if (chain.chain === "Base_Sepolia") return 0;
+        if (chain.chain === "Solana_Devnet") return 1;
+        return 2;
+      };
+
+      return (
+        priority(a) - priority(b) ||
+        getArcSupportedNetworkLabel(
+          String(a.chain),
+          a.title ?? a.name,
+        ).localeCompare(
+          getArcSupportedNetworkLabel(String(b.chain), b.title ?? b.name),
+        )
+      );
+    });
+}
+
+export function getPreferredArcSourceChain(
+  chains: readonly ChainDefinition[],
+  requestedId: string | null,
+) {
+  return (
+    chains.find((chain) => String(chain.chain) === requestedId) ??
+    chains.find((chain) => chain.chain === "Base_Sepolia") ??
+    chains[0] ??
+    null
+  );
 }
