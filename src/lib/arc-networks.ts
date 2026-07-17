@@ -4,7 +4,7 @@ export const ARC_SUPPORTED_NETWORKS_URL =
   "https://docs.arc.io/app-kit/references/supported-blockchains";
 
 /**
- * Testnet sources marked as Bridge-supported in Arc's App Kit support matrix.
+ * Testnet sources marked as Bridge-supported in the Arc App Kit support matrix.
  * Arc Testnet is intentionally omitted because it is the fixed destination.
  *
  * The UI intersects this allowlist with getSupportedChains("bridge") so a

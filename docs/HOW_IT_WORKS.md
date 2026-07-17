@@ -1,10 +1,10 @@
-# How ARC AnyChain works
+# How AnyChain works
 
-ARC AnyChain is a browser-only testnet checkout that moves USDC from an Arc App
-Kit-supported source testnet to an explicit recipient on the fixed Arc Testnet
-destination. The source wallet signs on the source chain. Circle's CCTP and
-Forwarding Service complete the cross-chain delivery without requiring a
-destination-wallet connection.
+AnyChain is a browser-only testnet checkout built on Arc Network™. It moves USDC
+from an Arc App Kit-supported source testnet to an explicit recipient on the
+fixed Arc Testnet destination. The source wallet signs on the source chain.
+Circle's CCTP and Forwarding Service complete the cross-chain delivery without
+requiring a destination-wallet connection.
 
 > This project is testnet software. It does not move mainnet assets or real
 > money.
@@ -14,7 +14,7 @@ destination-wallet connection.
 | Participant | Responsibility |
 | --- | --- |
 | User wallet | Holds source USDC and gas, approves every source signature |
-| ARC AnyChain | Validates input, creates adapters, estimates fees, persists local history, and displays progress |
+| AnyChain | Validates input, creates adapters, estimates fees, persists local history, and displays progress |
 | Arc App Kit | Executes and resumes the CCTP bridge operation |
 | Circle CCTP | Burns source USDC, produces an attestation, and mints destination USDC |
 | Forwarding Service | Completes delivery to the explicit Arc recipient without a destination signer |
@@ -24,10 +24,10 @@ account system. Transaction history is local to the current browser profile.
 
 ## Contracts and programs used
 
-ARC AnyChain does not deploy or own a smart contract. The selected source
+AnyChain does not deploy or own a smart contract. The selected source
 network's contract addresses and program IDs come from its installed Arc App
 Kit `ChainDefinition`. The fixed Arc destination values are sourced from and
-currently match Arc's official contract registry.
+currently match the official Arc contract registry.
 
 The contract panel in the application updates when the source network changes.
 It reads these runtime fields:
@@ -61,13 +61,13 @@ App Kit Bridge program is
 | Component | Address or value | Role |
 | --- | --- | --- |
 | Chain ID | `5042002` | Fixed Arc Testnet destination |
-| CCTP domain | `26` | Arc's destination domain in the CCTP message |
+| CCTP domain | `26` | Destination domain for Arc in the CCTP message |
 | USDC ERC-20 | `0x3600000000000000000000000000000000000000` | Six-decimal token delivered to the recipient |
 | TokenMessengerV2 | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | Routes the verified CCTP message into the Arc mint path |
 | MessageTransmitterV2 | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | Receives the attested message submitted by the forwarder |
 | TokenMinterV2 | `0xb43db544E2c27092c107639Ad201b3dEfAbcF192` | Internal CCTP mint dependency; the browser does not call it |
 
-Arc's native gas balance uses 18-decimal native precision. The USDC ERC-20
+The native gas balance on Arc uses 18-decimal native precision. The USDC ERC-20
 interface used for CCTP amounts uses 6 decimals. The checkout reads and displays
 those values separately.
 
@@ -111,7 +111,7 @@ Persist the returned BridgeResult and explorer evidence
 
 The selector is a fail-closed intersection of:
 
-1. the 23 source testnets explicitly copied from Arc's supported-blockchains
+1. the 23 source testnets explicitly copied from the Arc supported-blockchains
    documentation;
 2. definitions returned by `getSupportedChains("bridge")` in the installed App
    Kit version; and
@@ -170,7 +170,7 @@ recoverable state.
 ## Resume and recovery rules
 
 Arc recommends persisting bridge state, inspecting completed steps, and using
-`retryBridge` for retryable failures. ARC AnyChain applies a stricter rule:
+`retryBridge` for retryable failures. AnyChain applies a stricter rule:
 recovery must never create a duplicate source burn.
 
 | Saved state | Application behavior |
@@ -222,7 +222,7 @@ It never requests unlimited approval.
 
 App Kit documents recovery from a returned `BridgeResult`; it does not document
 a built-in history database or guarantee that event payloads alone can recreate
-every result accepted by `retryBridge`. Therefore ARC AnyChain distinguishes:
+every result accepted by `retryBridge`. Therefore AnyChain distinguishes:
 
 - **resumable**: a full failed result was saved; and
 - **check status**: only a pending snapshot or transaction checkpoint was saved
@@ -259,7 +259,7 @@ credentials.
 The versioned history document is stored under:
 
 ```text
-arc-anychain.transfer-history.v1
+anychain.transfer-history.v1
 ```
 
 Stored data includes public wallet addresses, amounts, route metadata, step

@@ -36,7 +36,7 @@ export const ARC_TESTNET_CONTRACTS: readonly ProtocolAddressEntry[] = [
     id: "arc-token-messenger-v2",
     label: "TokenMessengerV2",
     address: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
-    description: "Routes the attested CCTP message into Arc's mint flow.",
+    description: "Routes the attested CCTP message into the Arc mint flow.",
     tag: "CCTP V2",
   },
   {

@@ -2,6 +2,8 @@ import type { BridgeResult, BridgeStep, ChainDefinition } from "@circle-fin/app-
 import { isAddress } from "viem";
 
 export const TRANSFER_HISTORY_STORAGE_KEY =
+  "anychain.transfer-history.v1";
+const LEGACY_TRANSFER_HISTORY_STORAGE_KEY =
   "arc-anychain.transfer-history.v1";
 export const TRANSFER_HISTORY_VERSION = 1 as const;
 export const DEFAULT_TRANSFER_HISTORY_LIMIT = 25;
@@ -447,10 +449,13 @@ export function loadTransferHistory(
   options: { key?: string; limit?: number } = {},
 ) {
   try {
-    return parseTransferHistory(
-      storage.getItem(options.key ?? TRANSFER_HISTORY_STORAGE_KEY),
-      options.limit,
-    );
+    const key = options.key ?? TRANSFER_HISTORY_STORAGE_KEY;
+    const currentValue = storage.getItem(key);
+    const legacyValue =
+      currentValue === null && options.key === undefined
+        ? storage.getItem(LEGACY_TRANSFER_HISTORY_STORAGE_KEY)
+        : null;
+    return parseTransferHistory(currentValue ?? legacyValue, options.limit);
   } catch {
     return [];
   }
@@ -480,6 +485,9 @@ export function clearTransferHistory(
 ) {
   try {
     storage.removeItem(key);
+    if (key === TRANSFER_HISTORY_STORAGE_KEY) {
+      storage.removeItem(LEGACY_TRANSFER_HISTORY_STORAGE_KEY);
+    }
     return true;
   } catch {
     return false;

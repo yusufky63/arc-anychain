@@ -2,10 +2,10 @@
 
 ## Overview
 
-ARC AnyChain is a client-side App Router application. It does not have an API,
-database, private-key service, or destination-wallet session. The connected
-source wallet signs all source-chain operations, while Circle's Forwarding
-Service delivers USDC to the supplied Arc Testnet recipient.
+AnyChain is a client-side App Router application built on Arc Network™. It does
+not have an API, database, private-key service, or destination-wallet session.
+The connected source wallet signs all source-chain operations, while Circle's
+Forwarding Service delivers USDC to the supplied Arc Testnet recipient.
 
 ## Runtime boundaries
 
@@ -207,7 +207,7 @@ reload state.
 The required allowance is the bridge amount plus an App Kit custom fee, when
 one is configured. CCTP Fast Transfer fees are deducted from the bridge amount,
 and Forwarding Service fees are deducted from the destination mint. They do not
-increase the source approval requirement. ARC AnyChain does not configure a
+increase the source approval requirement. AnyChain does not configure a
 custom fee and does not use unlimited approvals.
 
 ## Approve and burn batching
@@ -215,7 +215,7 @@ custom fee and does not use unlimited approvals.
 For EVM sources, App Kit attempts to batch approve and burn through EIP-5792
 `wallet_sendCalls` when batching is enabled and the wallet supports it. A wallet
 without that capability follows App Kit's sequential approve-then-burn path.
-ARC AnyChain leaves `batchTransactions` unset so the SDK's documented default
+AnyChain leaves `batchTransactions` unset so the SDK's documented default
 can make that capability decision; it does not force sequential execution.
 
 Batch status is still interpreted through the returned `BridgeResult`; the UI

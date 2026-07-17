@@ -391,6 +391,29 @@ describe("transfer history persistence", () => {
     expect(loadTransferHistory(storage)).toEqual([]);
   });
 
+  it("loads the legacy product key when the AnyChain key is absent", () => {
+    const history = upsertTransferHistory([], bridgeResult("error"), {
+      id: "legacy-record",
+      now: 100,
+    });
+    const legacyValue = serializeTransferHistory(history);
+    const storage = {
+      getItem: vi.fn((key: string) =>
+        key === "arc-anychain.transfer-history.v1" ? legacyValue : null,
+      ),
+    };
+
+    expect(loadTransferHistory(storage)).toEqual(history);
+    expect(storage.getItem).toHaveBeenNthCalledWith(
+      1,
+      TRANSFER_HISTORY_STORAGE_KEY,
+    );
+    expect(storage.getItem).toHaveBeenNthCalledWith(
+      2,
+      "arc-anychain.transfer-history.v1",
+    );
+  });
+
   it("contains storage failures and returns safe fallback values", () => {
     const throwingStorage = {
       getItem: vi.fn(() => {

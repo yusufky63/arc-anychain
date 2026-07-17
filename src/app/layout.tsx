@@ -19,9 +19,9 @@ const mono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ARC AnyChain — Testnet USDC Transfer",
+  title: "AnyChain — Built on Arc Network™",
   description:
-    "Move testnet USDC from an Arc App Kit-supported network to any Arc Testnet recipient.",
+    "Move testnet USDC from an Arc App Kit-supported network to an Arc Testnet recipient with AnyChain.",
 };
 
 export const viewport: Viewport = {

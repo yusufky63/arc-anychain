@@ -6,9 +6,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
-  title: "How It Works & Contracts — ARC AnyChain",
+  title: "How It Works & Contracts — AnyChain",
   description:
-    "See how ARC AnyChain uses Arc App Kit, Circle CCTP v2, and the Arc Testnet contract registry to deliver testnet USDC.",
+    "See how AnyChain, built on Arc Network™, uses Arc App Kit, Circle CCTP v2, and the Arc Testnet contract registry to deliver testnet USDC.",
 };
 
 export default function HowItWorksPage() {
@@ -30,7 +30,7 @@ export default function HowItWorksPage() {
           <p className="eyebrow">
             <span>{"{"}</span> PROTOCOL GUIDE <span>{"}"}</span>
           </p>
-          <h1>How ARC AnyChain moves USDC</h1>
+          <h1>How AnyChain moves USDC</h1>
           <p>
             One source-wallet signature starts a CCTP v2 transfer. Arc App Kit
             coordinates the burn, Circle attests the message, and the Forwarding

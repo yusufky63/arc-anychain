@@ -1,7 +1,7 @@
 # Supported source networks
 
-The source selector is based on the testnet rows marked **Bridge** in Arc's
-[App Kit supported-blockchains matrix](https://docs.arc.io/app-kit/references/supported-blockchains).
+The source selector is based on the testnet rows marked **Bridge** in the
+[Arc App Kit supported-blockchains matrix](https://docs.arc.io/app-kit/references/supported-blockchains).
 Arc Testnet is the fixed destination and is therefore not a source option.
 
 | Display name | App Kit identifier | Wallet type |
