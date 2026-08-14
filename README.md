@@ -1,12 +1,14 @@
-# ARC AnyChain
+# AnyChain
 
-ARC AnyChain is a browser-only Next.js checkout for moving testnet USDC from an
-Arc App Kit-supported source network to an explicit recipient on the fixed Arc
+> Built on Arc Network™
+
+AnyChain is a browser-only Next.js checkout for moving testnet USDC from an Arc
+App Kit-supported source network to an explicit recipient on the fixed Arc
 Testnet destination.
 
 > Testnet only. This project does not move mainnet assets or real money.
 
-**Live application:** [arc-anychain.vercel.app](https://arc-anychain.vercel.app/)
+**Live application:** [AnyChain](https://arc-anychain.vercel.app/)
 
 **Protocol guide:** [How it works & contracts](https://arc-anychain.vercel.app/how-it-works)
 
@@ -103,7 +105,7 @@ maintenance procedure.
 
 ## Contracts and programs used
 
-ARC AnyChain deploys **no custom smart contract**. It reads the selected source
+AnyChain deploys **no custom smart contract**. It reads the selected source
 network's addresses and program IDs from the installed Arc App Kit runtime. The
 site displays that source-aware runtime metadata on the dedicated
 [How it works & contracts](https://arc-anychain.vercel.app/how-it-works) page.
@@ -227,7 +229,7 @@ src/components/checkout.tsx    Wallet, estimate, bridge, recovery, and UI state
 src/components/how-it-works.tsx Protocol flow and live contract registry
 src/components/protocol-guide.tsx App Kit source metadata for the guide route
 src/components/site-footer.tsx Shared navigation, docs, and GitHub links
-src/components/site-header.tsx Shared ARC AnyChain header
+src/components/site-header.tsx Shared AnyChain header
 src/lib/arc-networks.ts        Documented source-network allowlist
 src/lib/bridge-recovery.ts     Pure recovery-safety classifier
 src/lib/protocol-contracts.ts  Source runtime and Arc contract presentation

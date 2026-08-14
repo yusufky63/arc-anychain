@@ -172,7 +172,7 @@ const EMPTY_BALANCE: BalanceState = {
   usdcRaw: null,
 };
 
-const RECOVERY_STORAGE_KEY = "arc-anychain:failed-bridge";
+const LEGACY_RECOVERY_STORAGE_KEY = "arc-anychain:failed-bridge";
 const BRIDGE_PROVIDER = "CCTPV2BridgingProvider";
 const ARC_EXPLORER = "https://testnet.arcscan.app";
 const ALLOWANCE_READ_DELAYS_MS = [0, 1_000, 2_000, 4_000, 8_000] as const;
@@ -896,7 +896,7 @@ export function Checkout() {
     setPhase("idle");
     if (clearRecovery && typeof window !== "undefined") {
       activeHistoryIdRef.current = null;
-      localStorage.removeItem(RECOVERY_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_RECOVERY_STORAGE_KEY);
     }
   }
 
@@ -931,7 +931,7 @@ export function Checkout() {
 
     let savedHistory = loadTransferHistory(localStorage);
     try {
-      const legacySaved = localStorage.getItem(RECOVERY_STORAGE_KEY);
+      const legacySaved = localStorage.getItem(LEGACY_RECOVERY_STORAGE_KEY);
       if (legacySaved) {
         const parsedLegacy: unknown = JSON.parse(legacySaved);
         if (isStoredBridgeResult(parsedLegacy)) {
@@ -941,7 +941,7 @@ export function Checkout() {
     } catch {
       // Invalid legacy state is intentionally discarded below.
     }
-    localStorage.removeItem(RECOVERY_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_RECOVERY_STORAGE_KEY);
     const runtimeHistory = savedHistory.map((record) => {
       const restored = rehydrateStoredBridgeResult(
         record.result,
@@ -1406,7 +1406,7 @@ export function Checkout() {
     setErrorMessage(null);
     if (mode === "new") {
       setLastResult(null);
-      localStorage.removeItem(RECOVERY_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_RECOVERY_STORAGE_KEY);
     }
     setProgress((current) => ({
       ...EMPTY_PROGRESS,
@@ -1438,7 +1438,7 @@ export function Checkout() {
             ? null
             : "The transfer completed, but its final history update could not be saved. Keep this tab open while you copy the explorer details.",
         );
-        localStorage.removeItem(RECOVERY_STORAGE_KEY);
+        localStorage.removeItem(LEGACY_RECOVERY_STORAGE_KEY);
         await refreshBalances();
       } else {
         const classification = classifyBridgeRecovery(result);
@@ -2126,7 +2126,7 @@ export function Checkout() {
                   <Check size={18} />
                 </div>
                 <div>
-                  <span>DELIVERED TO ARC TESTNET</span>
+                  <span>Delivered to Arc Testnet</span>
                   <strong>{compactNumber(lastResult.amount, 6)} USDC</strong>
                 </div>
               </div>

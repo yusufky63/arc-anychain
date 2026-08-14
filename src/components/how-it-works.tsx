@@ -192,7 +192,7 @@ export function HowItWorks({
           <p className="section-kicker">PROTOCOL & CONTRACTS</p>
           <h2 id="how-it-works-title">How your USDC reaches Arc</h2>
           <p>
-            ARC AnyChain orchestrates Circle CCTP v2 through Arc App Kit. Your
+            AnyChain orchestrates Circle CCTP v2 through Arc App Kit. Your
             wallet signs on the selected source; Circle completes the Arc side.
           </p>
         </div>
@@ -266,7 +266,7 @@ export function HowItWorks({
 
         <div className="contract-footnote">
           <p>
-            ARC AnyChain deploys no custom smart contract. Source addresses are
+            AnyChain deploys no custom smart contract. Source addresses are
             read from the selected App Kit chain definition; Arc destination
             addresses are sourced from the official Arc registry.
           </p>

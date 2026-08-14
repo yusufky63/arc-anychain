@@ -11,7 +11,13 @@ export function SiteFooter({ currentPage }: SiteFooterProps) {
 
   return (
     <footer className="page-footer">
-      <span>ARC ANYCHAIN / 2026</span>
+      <div className="footer-brand">
+        <span>ANYCHAIN / 2026</span>
+        <small>
+          Arc is a trademark of Circle Internet Group, Inc. and/or its
+          affiliates.
+        </small>
+      </div>
       <nav aria-label="Footer navigation">
         <Link href={internalHref}>{internalLabel}</Link>
         <a
